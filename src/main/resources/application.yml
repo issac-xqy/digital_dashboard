@@ -1,0 +1,46 @@
+spring:
+    application:
+        name: digital_dashboard
+    profiles:
+        active: dev
+    sql:
+        init:
+            mode: never
+    threads:
+        virtual:
+            enabled: true
+    flyway:
+        enabled: true
+        locations: classpath:db/migration
+        baseline-on-migrate: true
+
+server:
+    port: 8080
+
+management:
+    endpoints:
+        web:
+            exposure:
+                include: health,info,metrics,prometheus
+    endpoint:
+        health:
+            show-details: when-authorized
+    metrics:
+        tags:
+            application: ${spring.application.name}
+
+ai:
+    system-prompt: 你是数据分析专家。根据就业数据生成3-6条中文洞察和1条建议。每条≤30字，要具体。直接返回纯文本，每条一行，不编号，不用markdown。最后一行是建议。
+    max-tokens: 600
+    temperature: 0.7
+
+sse:
+    interval-seconds: 30
+
+springdoc:
+    api-docs:
+        path: /api-docs
+    swagger-ui:
+        path: /swagger-ui.html
+        operationsSorter: alpha
+        tagsSorter: alpha

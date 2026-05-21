@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>大学生就业可视化数字大屏</title>
+    <script src="./js/echarts.min.js"></script>
+    <script src="./js/china.js"></script>
+    <script src="./js/axios.min.js"></script>
+
+    <style>
+        body {
+            width: 100%;
+            height: 100vh;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, rgba(12, 41, 38, 0.51), #302b63, #24243e);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            font-family: 'Microsoft YaHei', sans-serif;
+            overflow: hidden;
+        }
+
+        @keyframes gradientBG {
+            0% {
+                background-position: 0 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0 50%;
+            }
+        }
+
+        #content {
+            width: 100%;
+            height: 100vh;
+            padding: 15px 20px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #title {
+            width: 100%;
+            height: 60px;
+            line-height: 60px;
+            text-align: center;
+            font-size: 35px;
+            font-weight: bolder;
+            color: #fff;
+            text-shadow: 0 0 20px rgba(255, 0, 89, 0.51), 0 0 40px rgba(0, 13, 255, 0.47), 0 0 60px rgba(0, 255, 234, 0.47);
+            animation: titleGlow 2s ease-in-out infinite alternate;
+            margin: 0 0 10px 0;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        #title::before,
+        #title::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            width: 18%;
+            height: 2px;
+            background: linear-gradient(to right, transparent, #00f3ff, transparent);
+        }
+
+        #title::before {
+            left: 8%;
+        }
+
+        #title::after {
+            right: 8%;
+        }
+
+        @keyframes titleGlow {
+            from {
+                text-shadow: 0 0 10px #0095ff, 0 0 20px #ff006a;
+            }
+
+            to {
+                text-shadow: 0 0 30px rgba(140, 255, 0, 0.49), 0 0 60px rgba(0, 255, 119, 0.39), 0 0 90px rgba(255, 0, 195, 0.2);
+            }
+        }
+
+        #main {
+            flex: 1;
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            min-height: 0;
+        }
+
+        .panel {
+            background: rgba(19, 31, 51, 0.7);
+            border: 1px solid rgba(0, 243, 255, 0.4);
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.3);
+            border-radius: 8px;
+            backdrop-filter: blur(5px);
+            position: relative;
+            overflow: hidden;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: panelAppear 0.8s ease-out forwards;
+        }
+
+        .panel::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image:
+                    linear-gradient(rgba(0, 243, 255, 0.08) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(0, 243, 255, 0.08) 1px, transparent 1px);
+            background-size: 25px 25px;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .panel::after {
+            content: "";
+            position: absolute;
+            top: -50%;
+            right: 0;
+            width: 2px;
+            height: 0;
+            background: linear-gradient(to bottom, transparent, rgba(0, 243, 255, 0.44), transparent);
+            animation: scanLine 3s linear infinite;
+        }
+
+        @keyframes scanLine {
+            0% {
+                top: -50%;
+                height: 0;
+            }
+
+            50% {
+                top: 0;
+                height: 100%;
+            }
+
+            100% {
+                top: 100%;
+                height: 0;
+            }
+        }
+
+        #left {
+            width: 24%;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        #left01,
+        #left02,
+        #left03 {
+            flex: 1;
+            min-height: 0;
+            animation-delay: 0.2s;
+        }
+
+        #center {
+            width: 48%;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        #center01 {
+            height: 120px;
+            display: flex;
+            justify-content: space-around;
+            padding: 15px 20px;
+            box-sizing: border-box;
+            gap: 20px;
+            flex-shrink: 0;
+        }
+
+        #center01>div {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            border-radius: 8px;
+            background: rgba(19, 31, 51, 0.5);
+            border: 1px solid rgba(0, 243, 255, 0.2);
+        }
+
+        .num {
+            font-size: 36px;
+            color: #7afc94;
+            font-weight: bold;
+            margin-bottom: 6px;
+            text-shadow: 0 0 10px rgba(252, 122, 187, 0.7);
+        }
+
+        @keyframes numPulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        .label-text {
+            font-size: 16px;
+            color: rgba(255, 255, 255, 0.8);
+            text-align: center;
+        }
+
+        #center02 {
+            flex: 1;
+            min-height: 0;
+        }
+
+        #right {
+            width: 24%;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        #right01,
+        #right02,
+        #right03 {
+            flex: 1;
+            min-height: 0;
+            animation-delay: 0.4s;
+        }
+
+        @keyframes panelAppear {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* 加载动画 */
+        .chart-loading {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: rgba(19, 31, 51, 0.7);
+            z-index: 10;
+            transition: opacity 0.5s ease;
+        }
+
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(0, 243, 255, 0.3);
+            border-top: 4px solid #ff00b7;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* 筛选工具栏 */
+        #toolbar {
+            height: 36px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 10px;
+            margin-bottom: 8px;
+            gap: 15px;
+        }
+        #filter-group, #action-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .tb-label {
+            color: rgba(255,255,255,0.6);
+            font-size: 12px;
+            margin-right: 4px;
+        }
+        .tb-btn {
+            background: rgba(0, 243, 255, 0.1);
+            border: 1px solid rgba(0, 243, 255, 0.35);
+            color: rgba(255,255,255,0.75);
+            padding: 4px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            font-family: inherit;
+            transition: all 0.3s ease;
+        }
+        .tb-btn:hover {
+            background: rgba(0, 243, 255, 0.25);
+            color: #fff;
+        }
+        .tb-btn.active {
+            background: rgba(0, 243, 255, 0.35);
+            border-color: #00f3ff;
+            color: #fff;
+            box-shadow: 0 0 12px rgba(0, 243, 255, 0.4);
+        }
+        #filter-tag {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 77, 166, 0.2);
+            border: 1px solid rgba(255, 77, 166, 0.5);
+            padding: 3px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            color: #ff4da6;
+            animation: tagPulse 2s infinite;
+        }
+        #filter-tag-close {
+            cursor: pointer;
+            font-weight: bold;
+            margin-left: 4px;
+        }
+        @keyframes tagPulse {
+            0%, 100% { box-shadow: 0 0 6px rgba(255, 77, 166, 0.3); }
+            50% { box-shadow: 0 0 14px rgba(255, 77, 166, 0.6); }
+        }
+        #refresh-indicator {
+            color: rgba(255,255,255,0.5);
+            font-size: 11px;
+            min-width: 80px;
+            text-align: right;
+        }
+        #btn-fullscreen {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255,255,255,0.2);
+            color: rgba(255,255,255,0.6);
+        }
+        #sse-status {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #7afc94;
+            box-shadow: 0 0 8px #7afc94;
+            margin-right: 4px;
+        }
+        #sse-status.disconnected {
+            background: #d94e5d;
+            box-shadow: 0 0 8px #d94e5d;
+        }
+
+        /* 智能洞察 */
+        #insights-panel {
+            padding: 10px 15px;
+            background: rgba(19, 31, 51, 0.5);
+            border: 1px solid rgba(0, 243, 255, 0.2);
+            border-radius: 6px;
+            max-height: 90px;
+            overflow-y: auto;
+        }
+        #insights-panel p {
+            margin: 3px 0;
+            color: rgba(255,255,255,0.7);
+            font-size: 11px;
+            line-height: 1.5;
+        }
+        #insights-summary {
+            color: #00e5ff !important;
+            font-size: 12px !important;
+            font-weight: bold;
+        }
+
+        /* 全屏时调整标题高度 */
+        body.fullscreen #title {
+            height: 45px;
+            line-height: 45px;
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+        body.fullscreen #toolbar {
+            height: 28px;
+            margin-bottom: 5px;
+        }
+        body.fullscreen .num {
+            font-size: 28px;
+        }
+        body.fullscreen #center01 {
+            height: 90px;
+            padding: 8px 15px;
+        }
+    </style>
+</head>
+
+<body>
+<div id="content">
+    <div id="title">大学生就业可视化数字大屏</div>
+    <div id="toolbar">
+        <div id="filter-group">
+            <span class="tb-label">年份筛选</span>
+            <button class="tb-btn active" data-year="all">全部</button>
+            <button class="tb-btn" data-year="2024">2024</button>
+            <button class="tb-btn" data-year="2025">2025</button>
+            <button class="tb-btn" data-year="2026">2026</button>
+        </div>
+        <div id="filter-tag" style="display:none">
+            <span id="filter-tag-text"></span>
+            <span id="filter-tag-close" title="取消选中">&#10005;</span>
+        </div>
+        <div id="action-group">
+            <span id="refresh-indicator"><span id="sse-status"></span> SSE 连接中...</span>
+            <button id="btn-auto" class="tb-btn active">SSE 推送</button>
+            <button id="btn-fullscreen" class="tb-btn">全屏</button>
+        </div>
+    </div>
+    <div id="main">
+        <div id="left">
+            <div id="left01" class="panel">
+                <div class="chart-loading">
+                    <div class="loading-spinner"></div>
+                </div>
+            </div>
+            <div id="left02" class="panel">
+                <div class="chart-loading">
+                    <div class="loading-spinner"></div>
+                </div>
+            </div>
+            <div id="left03" class="panel">
+                <div class="chart-loading">
+                    <div class="loading-spinner"></div>
+                </div>
+            </div>
+        </div>
+        <div id="center">
+            <div id="center01">
+                <div id="one">
+                    <p class="num" id="demandCount">0</p>
+                    <p class="label-text">前端需求人数</p>
+                </div>
+                <div>
+                    <p class="num" id="supplyCount">0</p>
+                    <p class="label-text">市场供应人数</p>
+                </div>
+            </div>
+            <div id="center02" class="panel">
+                <div class="chart-loading">
+                    <div class="loading-spinner"></div>
+                </div>
+            </div>
+            <div id="insights-panel">
+                <p id="insights-summary">正在分析数据...</p>
+            </div>
+        </div>
+        <div id="right">
+            <div id="right01" class="panel">
+                <div class="chart-loading">
+                    <div class="loading-spinner"></div>
+                </div>
+            </div>
+            <div id="right02" class="panel">
+                <div class="chart-loading">
+                    <div class="loading-spinner"></div>
+                </div>
+            </div>
+            <div id="right03" class="panel">
+                <div class="chart-loading">
+                    <div class="loading-spinner"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ==================== 状态管理 ====================
+    var charts = {};           // chart instance 缓存
+    var rawData = {};          // 最后一次拉取的原始数据
+    var currentYear = 'all';   // 当前年份筛选
+    var sseSource = null;      // SSE EventSource
+    var selection = null;      // 当前联动选中项 { chart, name }
+
+    // 年份系数（模拟不同年份的数据变化趋势）
+    const YEAR_FACTOR = {
+        'all': 1.0,
+        '2024': 0.72,
+        '2025': 0.88,
+        '2026': 1.0
+    };
+
+    // ==================== Axios 配置 ====================
+    var apiClient = axios.create({
+        baseURL: window.location.origin,
+        timeout: 10000,
+        headers: { 'Content-Type': 'application/json' }
+    });
+    apiClient.interceptors.response.use(
+        function(r) { return r.data; },
+        function(e) { console.error('API 错误:', e); return Promise.reject(e); }
+    );
+
+    // ==================== 数据获取 & 年份筛选 ====================
+    function applyYearFactor(values, year) {
+        var factor = YEAR_FACTOR[year] || 1.0;
+        if (Array.isArray(values)) {
+            return values.map(function(v) {
+                if (typeof v === 'number') return Math.round(v * factor);
+                if (typeof v === 'object' && v !== null && 'value' in v) {
+                    return { name: v.name, value: Math.round(v.value * factor) };
+                }
+                return v;
+            });
+        }
+        return values;
+    }
+
+    function processSsePayload(payload) {
+        var d = payload.data || payload;
+        rawData = {
+            industry:  d.industry,  personnel: d.personnel, age: d.ageDistribution,
+            skill:     d.skill,     playback: d.playback,   region: d.region,     map: d.map
+        };
+        return currentYear !== 'all' ? applyYearToData(rawData) : rawData;
+    }
+
+    function applyYearToData(src) {
+        return {
+            industry:  { categories: src.industry.categories,  values: applyYearFactor(src.industry.values, currentYear) },
+            personnel: { months: src.personnel.months, fans: applyYearFactor(src.personnel.fans, currentYear), visitors: applyYearFactor(src.personnel.visitors, currentYear) },
+            age:       { series: applyYearFactor(src.age.series, currentYear) },
+            skill:     { skills: src.skill.skills,  values: applyYearFactor(src.skill.values, currentYear) },
+            playback:  { months: src.playback.months, playbacks: applyYearFactor(src.playback.playbacks, currentYear), shares: applyYearFactor(src.playback.shares, currentYear) },
+            region:    { series: applyYearFactor(src.region.series, currentYear) },
+            map:       { series: applyYearFactor(src.map.series, currentYear) }
+        };
+    }
+
+    // ==================== 渲染所有图表 ====================
+    function renderAll(data) {
+        updateTopStats(data.industry, data.personnel);
+        renderIndustryChart(data.industry);
+        renderPersonnelChart(data.personnel);
+        renderAgeChart(data.age);
+        renderSkillChart(data.skill);
+        renderPlaybackChart(data.playback);
+        renderRegionChart(data.region);
+        renderMapChart(data.map);
+    }
+
+    function updateTopStats(industryData, personnelData) {
+        var demandCount = industryData.values.reduce(function(a, b) { return a + b; }, 0);
+        var supplyCount = personnelData.visitors.reduce(function(a, b) { return a + b; }, 0);
+        animateNumber('demandCount', demandCount);
+        animateNumber('supplyCount', supplyCount);
+    }
+
+    function animateNumber(id, target) {
+        var el = document.getElementById(id);
+        var current = parseInt(el.textContent) || 0;
+        if (current === target) return;
+        var diff = target - current;
+        if (Math.abs(diff) < 2) { el.textContent = target; return; }
+        var step = diff > 0 ? Math.max(1, Math.ceil(diff / 8)) : Math.min(-1, Math.floor(diff / 8));
+        var count = 0;
+        var timer = setInterval(function() {
+            current += step;
+            count++;
+            if ((step > 0 && current >= target) || (step < 0 && current <= target) || count > 20) {
+                current = target;
+                clearInterval(timer);
+            }
+            el.textContent = current;
+        }, 40);
+    }
+
+    // ==================== SSE 实时推送 ====================
+    function connectSSE() {
+        if (sseSource) { sseSource.close(); sseSource = null; }
+        try {
+            sseSource = new EventSource('/api/v1/stream');
+        } catch (e) {
+            return; // SSE 不支持，轮询继续
+        }
+
+        sseSource.addEventListener('dashboard-update', function(event) {
+            try {
+                var payload = JSON.parse(event.data);
+                var data = processSsePayload(payload);
+                renderAll(data);
+                setSseStatus(true);
+                stopPolling(); // SSE 连接成功，停掉轮询
+            } catch (e) {}
+        });
+
+        sseSource.onopen = function() { setSseStatus(true); };
+
+        sseSource.onerror = function() {
+            setSseStatus(false);
+            if (sseSource && sseSource.readyState === EventSource.CLOSED) {
+                sseSource = null;
+                startPolling(); // SSE 断开，恢复轮询
+            }
+        };
+    }
+
+    function toggleSSE() {
+        if (sseSource) {
+            sseSource.close();
+            sseSource = null;
+            setSseStatus(false);
+            startPolling();
+            document.getElementById('btn-auto').textContent = 'SSE 推送';
+        } else {
+            stopPolling();
+            connectSSE();
+            document.getElementById('btn-auto').classList.add('active');
+            document.getElementById('btn-auto').textContent = 'SSE 推送';
+        }
+    }
+
+    var pollingTimer = null;
+    function startPolling() {
+        var count = 0;
+        function poll() {
+            axios.all([
+                apiClient.get('/api/v1/industry-data'),
+                apiClient.get('/api/v1/personnel-data'),
+                apiClient.get('/api/v1/age-distribution'),
+                apiClient.get('/api/v1/skill-data'),
+                apiClient.get('/api/v1/playback-data'),
+                apiClient.get('/api/v1/region-data'),
+                apiClient.get('/api/v1/map-data')
+            ]).then(function(responses) {
+                rawData = {
+                    industry: responses[0].data, personnel: responses[1].data,
+                    age: responses[2].data, skill: responses[3].data,
+                    playback: responses[4].data, region: responses[5].data, map: responses[6].data
+                };
+                renderAll(currentYear !== 'all' ? applyYearToData(rawData) : rawData);
+                count++;
+                var indicator = document.getElementById('refresh-indicator');
+                if (indicator) indicator.textContent = '更新 ' + (count * 30) + 's';
+            }).catch(function() {});
+        }
+        poll(); // 立即首次加载
+        pollingTimer = setInterval(poll, 30000);
+    }
+
+    function stopPolling() {
+        if (pollingTimer) { clearInterval(pollingTimer); pollingTimer = null; }
+    }
+
+    function setSseStatus(connected) {
+        var dot = document.getElementById('sse-status');
+        var indicator = document.getElementById('refresh-indicator');
+        if (!dot) return;
+        if (connected) {
+            dot.classList.remove('disconnected');
+            indicator.textContent = 'SSE 已连接';
+        } else {
+            dot.classList.add('disconnected');
+            indicator.textContent = 'SSE 断开重连中...';
+        }
+    }
+
+    function loadInsights() {
+        apiClient.get('/api/v1/insights').then(function(res) {
+            var payload = res.data || res;
+            var summary = document.getElementById('insights-summary');
+            var panel = document.getElementById('insights-panel');
+            if (summary && payload.summary) summary.textContent = 'AI 洞察: ' + payload.summary;
+            if (payload.insights && panel) {
+                var html = '<p id="insights-summary">' + (payload.summary || '') + '</p>';
+                payload.insights.forEach(function(insight) {
+                    html += '<p>' + insight + '</p>';
+                });
+                panel.innerHTML = html;
+            }
+        }).catch(function() {
+            var summary = document.getElementById('insights-summary');
+            if (summary) summary.textContent = '洞察数据加载中...';
+        });
+    }
+
+    // ==================== 图表联动 ====================
+    function setupChartLinkage(chart, chartName) {
+        chart.on('click', function(params) {
+            if (params.componentType === 'series') {
+                var name = params.name || params.seriesName;
+                if (selection && selection.chart === chartName && selection.name === name) {
+                    clearSelection();
+                    return;
+                }
+                selection = { chart: chartName, name: name, value: params.value };
+                showSelectionTag();
+                highlightAllCharts(chartName, name);
+            }
+        });
+        // 点击空白区域取消选中
+        chart.on('click', function(params) {
+            if (!params.componentType || params.componentType === 'yAxis' || params.componentType === 'xAxis') {
+                if (selection) clearSelection();
+            }
+        });
+    }
+
+    function highlightAllCharts(sourceChart, selectedName) {
+        // Map chart: highlight province
+        var mapChart = charts.map;
+        if (mapChart && sourceChart !== 'map') {
+            mapChart.dispatchAction({ type: 'downplay', seriesIndex: 0 });
+            for (var i = 0; i < (rawData.map?.series || []).length; i++) {
+                if (rawData.map.series[i].name === selectedName) {
+                    mapChart.dispatchAction({ type: 'highlight', seriesIndex: 0, dataIndex: i });
+                    break;
+                }
+            }
+        }
+        // Pie charts: highlight matching slice
+        ['age', 'region'].forEach(function(key) {
+            var c = charts[key];
+            if (c && sourceChart !== key) {
+                c.dispatchAction({ type: 'downplay', seriesIndex: 0 });
+                var data = c.getOption().series[0].data;
+                if (data) {
+                    for (var i = 0; i < data.length; i++) {
+                        if (data[i].name === selectedName) {
+                            c.dispatchAction({ type: 'highlight', seriesIndex: 0, dataIndex: i });
+                            break;
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    function clearSelection() {
+        selection = null;
+        document.getElementById('filter-tag').style.display = 'none';
+        Object.values(charts).forEach(function(c) {
+            if (c) c.dispatchAction({ type: 'downplay', seriesIndex: 0 });
+        });
+    }
+
+    function showSelectionTag() {
+        var tag = document.getElementById('filter-tag');
+        document.getElementById('filter-tag-text').textContent =
+            (selection.chart === 'map' ? '省份' : '选中') + ': ' + selection.name +
+            (selection.value !== undefined ? ' (' + selection.value + ')' : '');
+        tag.style.display = 'flex';
+    }
+
+    // ==================== 年份筛选 ====================
+    function setYearFilter(year, btn) {
+        currentYear = year;
+        document.querySelectorAll('#filter-group .tb-btn').forEach(function(b) {
+            b.classList.remove('active');
+        });
+        btn.classList.add('active');
+        clearSelection();
+        var data = currentYear === 'all' ? rawData : applyYearToData(rawData);
+        renderAll(data);
+    }
+
+    // ==================== 全屏切换 ====================
+    function isFullscreen() {
+        return !!(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
+    function enterFullscreen() {
+        var el = document.documentElement;
+        if (el.requestFullscreen) {
+            el.requestFullscreen();
+        } else if (el.webkitRequestFullscreen) {
+            el.webkitRequestFullscreen();
+        }
+    }
+
+    function exitFullscreen() {
+        if (document.exitFullscreen) {
+            document.exitFullscreen();
+        } else if (document.webkitExitFullscreen) {
+            document.webkitExitFullscreen();
+        }
+    }
+
+    function toggleFullscreen() {
+        if (isFullscreen()) {
+            exitFullscreen();
+        } else {
+            enterFullscreen();
+        }
+    }
+
+    function onFullscreenChange() {
+        var btn = document.getElementById('btn-fullscreen');
+        if (isFullscreen()) {
+            document.body.classList.add('fullscreen');
+            btn.textContent = '退出全屏';
+            btn.classList.add('active');
+        } else {
+            document.body.classList.remove('fullscreen');
+            btn.textContent = '全屏';
+            btn.classList.remove('active');
+        }
+        setTimeout(function() {
+            Object.values(charts).forEach(function(c) { if (c) c.resize(); });
+        }, 300);
+    }
+
+    // ==================== 初始化 ====================
+    window.addEventListener('DOMContentLoaded', function() {
+        initToolbarEvents();
+        startPolling();       // 轮询立即加载数据（保证首次渲染）
+        hideAllLoaders();
+        connectSSE();         // 同时尝试 SSE，成功后会停掉轮询
+        loadInsights();
+
+        // 全屏变化监听
+        document.addEventListener('fullscreenchange', onFullscreenChange);
+        document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+
+        // 首次点击页面任意位置自动进入全屏（浏览器安全策略要求用户手势触发）
+        var autoFullscreenOnce = function() {
+            enterFullscreen();
+            document.removeEventListener('click', autoFullscreenOnce);
+        };
+        document.addEventListener('click', autoFullscreenOnce);
+
+        window.addEventListener('resize', function() {
+            setTimeout(function() {
+                Object.values(charts).forEach(function(c) { if (c) c.resize(); });
+            }, 100);
+        });
+    });
+
+    function initToolbarEvents() {
+        var autoBtn = document.getElementById('btn-auto');
+        autoBtn.textContent = 'SSE 推送';
+        autoBtn.onclick = toggleSSE;
+
+        document.getElementById('btn-fullscreen').addEventListener('click', toggleFullscreen);
+        document.getElementById('filter-tag-close').addEventListener('click', clearSelection);
+
+        document.querySelectorAll('#filter-group .tb-btn').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                setYearFilter(this.dataset.year, this);
+            });
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+            if (e.key === 'Escape') clearSelection();
+        });
+    }
+
+    function hideAllLoaders() {
+        document.querySelectorAll('.chart-loading').forEach(function(el) {
+            el.style.opacity = '0';
+            setTimeout(function() { el.style.display = 'none'; }, 500);
+        });
+    }
+
+    // ==================== 图表渲染函数 ====================
+    function renderIndustryChart(data) {
+        var dom = document.getElementById('left01');
+        if (charts.industry) charts.industry.dispose();
+        var c = echarts.init(dom);
+        charts.industry = c;
+        var option = {
+            title: { text: '就业行业', textStyle: { color: '#00e5ff', fontSize: 13, fontWeight: 'bold' }, left: 'center', top: 8 },
+            tooltip: { backgroundColor: 'rgba(19, 31, 51, 0.9)', borderColor: '#00f3ff', textStyle: { color: '#fff' } },
+            xAxis: { data: data.categories || [], type: 'category', axisLine: { lineStyle: { color: '#00f3ff' } }, axisLabel: { color: '#fff', fontSize: 10, interval: 0 } },
+            yAxis: { type: 'value', axisLine: { lineStyle: { color: '#00f3ff' } }, axisLabel: { color: 'rgba(255,255,255,0.8)', fontSize: 10 }, splitLine: { show: false } },
+            series: [{ name: '就业人数', type: 'bar', data: data.values || [], label: { show: true, position: 'top', formatter: '{c}', color: 'rgba(255,255,255,0.9)', fontSize: 10 }, itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#8400ff' }, { offset: 1, color: '#0f2080' }]), shadowBlur: 10, shadowColor: 'rgba(0,243,255,0.5)' }, barWidth: 18, animationDuration: 800 }],
+            grid: { top: 35, left: 5, right: 10, bottom: 20, containLabel: true }
+        };
+        c.setOption(option);
+        setupChartLinkage(c, 'industry');
+    }
+
+    function renderPersonnelChart(data) {
+        var dom = document.getElementById('left02');
+        if (charts.personnel) charts.personnel.dispose();
+        var c = echarts.init(dom);
+        charts.personnel = c;
+        var option = {
+            title: { text: '人员变化', textStyle: { color: '#00e5ff', fontSize: 13, fontWeight: 'bold' }, left: 'center', top: 6 },
+            tooltip: { backgroundColor: 'rgba(19, 31, 51, 0.9)', borderColor: '#00f3ff', textStyle: { color: '#fff' } },
+            legend: { data: ['新增粉丝', '新增游客'], textStyle: { color: 'rgba(255,255,255,0.7)', fontSize: 10 }, top: 28, itemWidth: 14, itemHeight: 8 },
+            xAxis: { data: data.months || [], axisLine: { lineStyle: { color: '#00f3ff' } }, axisLabel: { color: 'rgba(255,255,255,0.8)', fontSize: 10 } },
+            yAxis: { axisLine: { lineStyle: { color: '#00f3ff' } }, axisLabel: { color: 'rgba(255,255,255,0.8)', fontSize: 10 }, splitLine: { show: false } },
+            series: [
+                { name: '新增粉丝', type: 'line', data: data.fans || [], itemStyle: { color: '#ff4da6' }, lineStyle: { color: '#ff4da6', width: 2 }, smooth: true, symbolSize: 5, animationDuration: 800 },
+                { name: '新增游客', type: 'line', data: data.visitors || [], itemStyle: { color: '#00f3ff' }, lineStyle: { color: '#00f3ff', width: 2 }, smooth: true, symbolSize: 5, animationDuration: 800 }
+            ],
+            grid: { top: 55, left: 8, right: 8, bottom: 12, containLabel: true }
+        };
+        c.setOption(option);
+        setupChartLinkage(c, 'personnel');
+    }
+
+    function renderAgeChart(data) {
+        var dom = document.getElementById('left03');
+        if (charts.age) charts.age.dispose();
+        var c = echarts.init(dom);
+        charts.age = c;
+        var option = {
+            title: { text: '年龄分布', textStyle: { color: '#00e5ff', fontSize: 13, fontWeight: 'bold' }, left: 'center', top: 6 },
+            tooltip: { trigger: 'item', backgroundColor: 'rgba(19, 31, 51, 0.9)', borderColor: '#00f3ff', textStyle: { color: '#fff' }, formatter: "{b} : {c} ({d}%)" },
+            legend: { textStyle: { color: 'rgba(255,255,255,0.7)', fontSize: 10 }, top: 28, type: 'scroll', itemWidth: 14, itemHeight: 8 },
+            series: [{ name: '年龄分布', type: 'pie', radius: ['30%', '55%'], center: ['50%', '58%'], avoidLabelOverlap: true, data: data.series || [], label: { show: true, color: 'rgba(255,255,255,0.8)', fontSize: 9, formatter: '{b}: {d}%' }, labelLine: { lineStyle: { color: 'rgba(255,255,255,0.3)' } }, animationType: 'scale', animationEasing: 'elasticOut', animationDelay: function(idx) { return Math.random() * 200; } }]
+        };
+        c.setOption(option);
+        setupChartLinkage(c, 'age');
+    }
+
+    function renderSkillChart(data) {
+        var dom = document.getElementById('right01');
+        if (charts.skill) charts.skill.dispose();
+        var c = echarts.init(dom);
+        charts.skill = c;
+        var option = {
+            title: { text: '技能掌握', textStyle: { color: '#00e5ff', fontSize: 13, fontWeight: 'bold' }, left: 'center', top: 6 },
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: 'rgba(19, 31, 51, 0.9)', borderColor: '#00f3ff', textStyle: { color: '#fff' } },
+            xAxis: { type: "value", axisLine: { lineStyle: { color: '#00f3ff' } }, axisLabel: { color: 'rgba(255,255,255,0.8)', fontSize: 10 } },
+            yAxis: { type: "category", data: data.skills || [], axisLine: { lineStyle: { color: '#00f3ff' } }, axisLabel: { color: 'rgba(255,255,255,0.8)', fontSize: 10 } },
+            series: [{ name: '技能掌握度', type: 'bar', data: data.values || [], label: { show: true, formatter: "{c}%", color: '#7afc94', position: 'right', fontSize: 10 }, barWidth: 14, itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [{ offset: 0, color: '#0f2080' }, { offset: 1, color: '#8400ff' }]) }, animationDuration: 800 }],
+            grid: { top: 35, left: 20, right: 28, bottom: 12, containLabel: true }
+        };
+        c.setOption(option);
+        setupChartLinkage(c, 'skill');
+    }
+
+    function renderPlaybackChart(data) {
+        var dom = document.getElementById('right02');
+        if (charts.playback) charts.playback.dispose();
+        var c = echarts.init(dom);
+        charts.playback = c;
+        var option = {
+            title: { text: '播放量趋势', textStyle: { color: '#00e5ff', fontSize: 13, fontWeight: 'bold' }, left: 'center', top: 6 },
+            tooltip: { trigger: 'axis', backgroundColor: 'rgba(19, 31, 51, 0.9)', borderColor: '#00f3ff', textStyle: { color: '#fff' } },
+            legend: { data: ['播放量(万)', '转发量(万)'], textStyle: { color: 'rgba(255,255,255,0.7)', fontSize: 10 }, top: 28, itemWidth: 14, itemHeight: 8 },
+            xAxis: { data: data.months || [], axisLine: { lineStyle: { color: '#00f3ff' } }, axisLabel: { color: 'rgba(255,255,255,0.8)', fontSize: 10 } },
+            yAxis: { axisLine: { lineStyle: { color: '#00f3ff' } }, axisLabel: { color: 'rgba(255,255,255,0.8)', fontSize: 10 }, splitLine: { show: false } },
+            series: [
+                { name: '播放量(万)', type: 'line', data: data.playbacks || [], itemStyle: { color: '#ff4da6' }, lineStyle: { color: '#ff4da6', width: 2 }, smooth: true, symbolSize: 5, areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(255,77,166,0.5)' }, { offset: 1, color: 'rgba(255,77,166,0.03)' }]) }, animationDuration: 800 },
+                { name: '转发量(万)', type: 'line', data: data.shares || [], itemStyle: { color: '#00f3ff' }, lineStyle: { color: '#00f3ff', width: 2 }, smooth: true, symbolSize: 5, areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(0,243,255,0.5)' }, { offset: 1, color: 'rgba(0,243,255,0.03)' }]) }, animationDuration: 800 }
+            ],
+            grid: { top: 55, left: 8, right: 8, bottom: 12, containLabel: true }
+        };
+        c.setOption(option);
+        setupChartLinkage(c, 'playback');
+    }
+
+    function renderRegionChart(data) {
+        var dom = document.getElementById('right03');
+        if (charts.region) charts.region.dispose();
+        var c = echarts.init(dom);
+        charts.region = c;
+        var option = {
+            title: { text: '地区分布', textStyle: { color: '#00e5ff', fontSize: 13, fontWeight: 'bold' }, left: 'center', top: 6 },
+            tooltip: { trigger: 'item', backgroundColor: 'rgba(19, 31, 51, 0.9)', borderColor: '#00f3ff', textStyle: { color: '#fff' }, formatter: "{b} : {c} ({d}%)" },
+            legend: { textStyle: { color: 'rgba(255,255,255,0.7)', fontSize: 9 }, bottom: 3, type: 'scroll', itemWidth: 12, itemHeight: 7 },
+            series: [{ name: '地区分布', type: 'pie', radius: [25, 70], center: ['50%', '50%'], roseType: 'area', avoidLabelOverlap: true, data: data.series || [], label: { show: true, color: 'rgba(255,255,255,0.8)', fontSize: 9, formatter: '{b}' }, labelLine: { lineStyle: { color: 'rgba(255,255,255,0.3)' } }, itemStyle: { borderRadius: 2, shadowBlur: 5, shadowColor: '#00f3ff' }, animationType: 'scale', animationEasing: 'elasticOut', animationDelay: function(idx) { return Math.random() * 200; } }]
+        };
+        c.setOption(option);
+        setupChartLinkage(c, 'region');
+    }
+
+    function renderMapChart(data) {
+        var dom = document.getElementById('center02');
+        if (charts.map) charts.map.dispose();
+        var c = echarts.init(dom);
+        charts.map = c;
+        var option = {
+            title: { text: '全国大学生人数分布', textStyle: { color: '#00e5ff', fontSize: 13, fontWeight: 'bold' }, left: 'center', top: 6 },
+            tooltip: { trigger: 'item', backgroundColor: 'rgba(19, 31, 51, 0.9)', borderColor: '#00f3ff', textStyle: { color: '#fff' }, formatter: function(p) { return p.name + ': ' + p.value; } },
+            visualMap: { min: 0, max: 600, inRange: { color: ['#2a5878', '#50a3ba', '#eac763', '#d94e5d'] }, textStyle: { color: '#fff' }, right: 20, bottom: 20 },
+            series: [{ name: '大学生人数', type: 'map', map: 'china', roam: false, zoom: 1.2, label: { show: true, color: '#fff', fontSize: 8 }, itemStyle: { areaColor: '#1a3a5c', borderColor: '#00f3ff', borderWidth: 1, shadowBlur: 10, shadowColor: '#00f3ff' }, emphasis: { itemStyle: { areaColor: '#00f3ff', opacity: 0.7 } }, data: data.series || [] }]
+        };
+        c.setOption(option);
+        setupChartLinkage(c, 'map');
+    }
+</script>
+</body>
+
+</html>

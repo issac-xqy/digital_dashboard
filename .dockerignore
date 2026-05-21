@@ -1,0 +1,15 @@
+target/classes/
+target/test-classes/
+target/maven-status/
+target/surefire-reports/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+*.log
+logs/
+.git/
+.gitignore
+.idea/
+*.iml
+.vscode/
+HELP.md
